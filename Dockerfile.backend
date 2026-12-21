@@ -1,0 +1,44 @@
+# Backend image - EduNotes AI (FastAPI + Whisper + FAISS)
+FROM python:3.11-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    # model downloads (Whisper, sentence-transformers) land on a persistent volume
+    XDG_CACHE_HOME=/app/data/cache \
+    HF_HOME=/app/data/cache/huggingface \
+    TORCH_HOME=/app/data/cache/torch
+
+# ffmpeg: Whisper audio extraction; libpq: psycopg2; curl: health check
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg \
+    curl \
+    libpq-dev \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+COPY app ./app
+COPY legacy_ai ./legacy_ai
+COPY migrations ./migrations
+COPY scripts ./scripts
+COPY alembic.ini ./alembic.ini
+
+# Directories that are mounted as named volumes in docker-compose.yml. Creating and
+# chown-ing them here means a fresh volume inherits the unprivileged owner.
+RUN mkdir -p /app/storage /app/data/faiss_index /app/data/cache /app/legacy_ai/chunks /app/legacy_ai/faiss_index \
+    && adduser --disabled-password --gecos "" appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD curl -fsS http://127.0.0.1:8000/live || exit 1
+
+CMD ["sh", "/app/scripts/docker-entrypoint.sh"]

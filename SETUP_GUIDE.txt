@@ -1,0 +1,96 @@
+# EduNotes AI - Complete Setup Guide
+# ========================================
+# Run these commands in order from scratch
+
+# ========================================
+# PREREQUISITES
+# ========================================
+# - Python 3.11+
+# - Node.js 18+
+# - Docker Desktop (running)
+
+# ========================================
+# TERMINAL 1 - BACKEND SETUP
+# ========================================
+
+cd D:\z ai final
+
+# 1. Create & activate virtual environment
+python -m venv venv
+venv\Scripts\Activate.ps1     # PowerShell
+# OR: venv\Scripts\activate.bat  (CMD)
+
+# 2. Install Python dependencies
+pip install --upgrade pip
+pip install -r requirements.txt
+
+# 3. Configure .env (EDIT THESE VALUES!)
+# Edit .env file with your actual values:
+# LLM__API_KEY=your-groq-api-key-from-console.groq.com
+# SECURITY__SECRET_KEY=generate-with: python -c "import secrets; print(secrets.token_urlsafe(48))"
+# PIPELINE__BACKGROUND_TASK_BACKEND=fastapi_background
+# STORAGE__BACKEND=local
+# STORAGE__LOCAL_STORAGE_PATH=./storage
+
+# 4. Start Docker (PostgreSQL + Redis)
+docker-compose up -d
+
+# 5. Run database migrations (NEVER run `alembic revision --autogenerate` as a
+#    setup step: migrations are already in migrations/versions/)
+alembic upgrade head
+#    If your existing dev DB was migrated with the OLD migration files
+#    (alembic_version = fdd1be929f1d) either recreate the database, or after
+#    confirming its tables match, run:  alembic stamp head --purge
+
+# 5b. Create an admin account (password is prompted, not hardcoded)
+python -m scripts.create_admin admin@example.com "Admin User"
+
+# 6. Start Backend Server
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+# Backend will be at: http://localhost:8000
+# API Docs: http://localhost:8000/docs
+
+# ========================================
+# TERMINAL 2 - FRONTEND SETUP
+# ========================================
+
+cd frontend
+npm install
+npm run dev
+
+# Frontend will be at: http://localhost:5173
+
+# ========================================
+# REQUIRED .env VALUES (MUST SET!)
+# ========================================
+# LLM__API_KEY=your-groq-api-key-from-console.groq.com
+# SECURITY__SECRET_KEY=generate-with: python -c "import secrets; print(secrets.token_urlsafe(48))"
+# PIPELINE__BACKGROUND_TASK_BACKEND=fastapi_background
+# STORAGE__BACKEND=local
+# STORAGE__LOCAL_STORAGE_PATH=./storage
+
+# ========================================
+# VERIFICATION
+# ========================================
+# Backend API: http://localhost:8000
+# API Docs: http://localhost:8000/docs
+# Frontend: http://localhost:5173
+
+# Test registration:
+# curl -X POST http://localhost:8000/api/v1/users/register \
+#   -H "Content-Type: application/json" \
+#   -d '{"email":"test@test.com","full_name":"Test User","password":"password123"}'
+
+# ========================================
+# USEFUL COMMANDS
+# ========================================
+# View backend logs: Check terminal running uvicorn
+# View frontend logs: Check terminal running npm run dev
+# Stop backend: Ctrl+C in terminal 1
+# Stop frontend: Ctrl+C in terminal 2
+# Stop Docker: docker-compose down
+# View database: docker exec -it zaifinal-postgres-1 psql -U postgres -d ai_project
+# Run migrations after model changes:
+#   alembic revision --autogenerate -m "description"   (then REVIEW the file: no drop_table of legacy tables)
+#   alembic upgrade head

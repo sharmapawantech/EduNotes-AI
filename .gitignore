@@ -1,0 +1,41 @@
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.pytest_cache/
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+
+# Persistent user data, private videos, and FAISS indexes
+storage/
+data/
+legacy_ai/faiss_index/
+legacy_ai/chunks/
+*.mp4
+*.mkv
+*.mov
+*.avi
+*.faiss
+
+# OS / IDE / Archives
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.zip
+*.dump
+pytest_output.txt
